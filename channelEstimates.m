@@ -1,4 +1,4 @@
-function [Hhat,B,C,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,tau_p,pilotIndex,p,risAssignment,S,Ngroup,HMean_cascade_grouped,N_H_RIS,N_V_RIS)
+function [Hhat,B,C,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,tau_p,tau_p_ris,pilotIndex,p,risAssignment,S,Ngroup,HMean_cascade_grouped,N_H_RIS,N_V_RIS)
 % Esta función estima el canal directo entre los UEs y los APs y además
 % estima los canales en cascada entre UE-RIS-AP usando el estimador MMSE
 % Argumentos de entrada:
@@ -20,8 +20,10 @@ function [Hhat,B,C,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP
 % K                         = Número de usuarios
 % N_AP                      = Número de antenas de cada AP
 % N_RIS                     = Número de elementos de la RIS
-% tau_p                     = Número de símbolos de un bloque de coherencia
-%                             dedicados a una secuencia de pilotos
+% tau_p                     = Número de símbolos de un bloque de coherencia 
+%                             dedicados al canal directo/agregado
+% tau_p_ris                 = Número de símbolos de un bloque de coherencia
+%                             dedicados al canal de las RIS
 % pilotIndex                = Matriz que indica la secuencia de pilotos
 %                             asignada a cada UE
 % p                         = Potencia de transmisión en mW
@@ -99,8 +101,8 @@ for l = 1:L
                     for j = 1:Ngroup                                        % Recorrer cada elemento individual de la RIS
                         % PsiInv_cascade = (p*tau_p*sum(R_cascade(:,:,l,t==pilotIndex,j + (Ngroup * (s - 1))),4) + eyeN_AP);
                         % RPsi_cascade = R_cascade(:,:,l,k,j + (Ngroup * (s - 1)))/PsiInv_cascade;
-                        PsiInv_cascade = (p*tau_p*sum(R_cascade(:,:,l,t==pilotIndex,s),4) + eyeN_AP);
-                        RPsi_cascade = R_cascade(:,:,l,k,s)/PsiInv_cascade;
+                        PsiInv_cascade = (p*tau_p_ris*sum(R_cascade(:,:,l,t==pilotIndex,s,j),4) + eyeN_AP);
+                        RPsi_cascade = R_cascade(:,:,l,k,s,j)/PsiInv_cascade;
 
                         for r = 1:nbrOfRealizations
                             % Canal equivalente suma del canal directo más
@@ -115,10 +117,10 @@ for l = 1:L
                             end
                         end
                         Np_cascade = sqrt(0.5)*(randn(N_AP,nbrOfRealizations) + 1i*randn(N_AP,nbrOfRealizations));
-                        yMean_cascade = sqrt(p)*tau_p*H_mean_eq_tl((l-1)*N_AP+1:l*N_AP,:);
-                        yp_cascade = sqrt(p)*tau_p*(sum(H_AP_UE((l-1)*N_AP+1:l*N_AP,:,t==pilotIndex),3) + squeeze(sum(H_cascade((l-1)*N_AP+1:l*N_AP,j + (Ngroup * (s - 1)),:,t==pilotIndex),4))) + sqrt(tau_p)*(Np_cascade + Np);
+                        yMean_cascade = sqrt(p)*tau_p_ris*H_mean_eq_tl((l-1)*N_AP+1:l*N_AP,:);
+                        yp_cascade = sqrt(p)*tau_p_ris*(sum(H_AP_UE((l-1)*N_AP+1:l*N_AP,:,t==pilotIndex),3) + squeeze(sum(H_cascade((l-1)*N_AP+1:l*N_AP,j + (Ngroup * (s - 1)),:,t==pilotIndex),4))) + sqrt(tau_p_ris)*(Np_cascade + Np);
                         % Hhat_cascade((l-1)*N_AP+1:l*N_AP,j + (Ngroup * (s - 1)),:,k) = (sqrt(p)*RPsi_cascade*(yp_cascade-yMean_cascade) + H_mean_eq_tl((l-1)*N_AP+1:l*N_AP,:))-Hhat((l-1)*N_AP+1:l*N_AP,:,k);
-                        Hhat_cascade((l-1)*N_AP+1:l*N_AP,j + (Ngroup * (s - 1)),:,k) = (sqrt(p)*RPsi_cascade*(yp_cascade-yMean_cascade) + H_mean_eq_tl((l-1)*N_AP+1:l*N_AP,:))-yp;
+                        Hhat_cascade((l-1)*N_AP+1:l*N_AP,j + (Ngroup * (s - 1)),:,k) = (sqrt(p)*RPsi_cascade*((yp_cascade-yp)-yMean_cascade) + H_mean_eq_tl((l-1)*N_AP+1:l*N_AP,:));
 
 
                     end

@@ -11,31 +11,34 @@ N_AP = 4;        % Antenas por AP
 N_H_RIS = 8;    % Número de filas de la RIS
 N_V_RIS = 8;    % Número de columnas de la RIS
 N_RIS = N_V_RIS*N_H_RIS;     % Número de elementos de la RIS
-K = 1;          % Número de UEs
+K = 10;          % Número de UEs
 tau_c = 20000;     % Longitud del bloque de coherencia
+N_ortogonal_pilots = K;     % Cantidad de pilotos ortogonales para canales agregados AP-
+N_ortogonal_pilots_ris = 1;     % Cantidad de pilotos ortogonales para canales de las RIS
 p = 100;         % Potencia de transmisión (mW)
 fc = 3.5;         % Frecuencia (GHz)
 LoS = 2;         % Linea de visión directa
 % Desviación estándar angular en el modelo de dispersión local (en radianes)
 ASD_varphi = deg2rad(15);  % angulo de azimut 
 ASD_theta = deg2rad(15);  % angulo de elevación
-groupRIS_size = 1;         % 1,4,16,64
+groupRIS_size = 64;         % 1,4,16,64
 
 % Arreglos 3D para guardar resultados por tipo de canal 
 SE_PMMSE_DCC = zeros(K, nbrOfSetups, 6);  
 
 %% Numero de RIS
 %S_values = [0,5,10,20,50,75];
-S_values = 1;
+S_values = 5;
 for s = 1:length(S_values)
     S = S_values(s);
     tau_p = K + S*(N_RIS/groupRIS_size+1);
-    for n = 1:nbrOfSetups
-        % n = 10;
+    % tau_p = K;
+    %for n = 1:nbrOfSetups
+        n = 10;
         disp(['Setup ' num2str(n) '/' num2str(nbrOfSetups) ' asistido por ' num2str(S) ' RIS']);
     
         % Generar escenario
-        [R_AP_UE,R_AP_RIS1,R_AP_RIS2,R_RIS_UE,pilotIndex,D,HMean_AP_UE, HMean_AP_RIS, HMean_RIS_UE, probLoS_AP_UE, probLoS_RIS_UE, gainOverNoisedB_RIS_UE] = setup(L,K,N_AP,N_RIS,tau_p,n,ASD_varphi,ASD_theta,LoS,fc,S,N_H_RIS,N_V_RIS);
+        [R_AP_UE,R_AP_RIS1,R_AP_RIS2,R_RIS_UE,pilotIndex,D,HMean_AP_UE, HMean_AP_RIS, HMean_RIS_UE, probLoS_AP_UE, probLoS_RIS_UE, gainOverNoisedB_RIS_UE] = setup(L,K,N_AP,N_RIS,N_ortogonal_pilots,n,ASD_varphi,ASD_theta,LoS,fc,S,N_H_RIS,N_V_RIS);
         
         % Asignacion de RIS
         if S == 0
@@ -60,7 +63,7 @@ for s = 1:length(S_values)
                         h_ap_ris = H_AP_RIS((l-1)*N_AP+1 : l*N_AP, (m-1)*N_RIS+1 : m*N_RIS, t);
                         H_cascade((l-1)*N_AP+1 : l*N_AP,(m-1)*N_RIS+1 : m*N_RIS,t,k) = h_ap_ris .* (h_ris_ue(:, t).');
                         hMean_ap_ris = HMean_AP_RIS((l-1)*N_AP+1 : l*N_AP, (m-1)*N_RIS+1 : m*N_RIS, t);
-                        HMean_cascade((l-1)*N_AP+1 : l*N_AP,(m-1)*N_RIS+1 : m*N_RIS,t,k) = h_ap_ris .* (h_ris_ue(:, t).');
+                        HMean_cascade((l-1)*N_AP+1 : l*N_AP,(m-1)*N_RIS+1 : m*N_RIS,t,k) = hMean_ap_ris .* (hMean_ris_ue(:, t).');
                     end
                 end
             end
@@ -71,11 +74,11 @@ for s = 1:length(S_values)
             [H_cascade_grouped,HMean_cascade_grouped] = RISGrouping(H_cascade,HMean_cascade, Ngroup, groupRIS_size, L,N_AP,S,nbrOfRealizations,K,N_RIS,N_V_RIS,N_H_RIS);
             clear H_cascade HMean_cascade;
             [R_cascade] = R_cascadeCalc(H_cascade_grouped, HMean_cascade_grouped, N_AP, Ngroup, L, S, nbrOfRealizations, K);
-            [Hhat,~,~,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade_grouped,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,K,pilotIndex,p,risAssignment,S,Ngroup,HMean_cascade_grouped,N_H_RIS,N_V_RIS);
+            [Hhat,~,~,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade_grouped,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,N_ortogonal_pilots,N_ortogonal_pilots_ris,pilotIndex,p,risAssignment,S,Ngroup,HMean_cascade_grouped,N_H_RIS,N_V_RIS);
         else
             [R_cascade] = R_cascadeCalc(H_cascade, HMean_cascade, N_AP, Ngroup, L, S, nbrOfRealizations, K);
             clear HMean_cascade;
-            [Hhat,~,~,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,K,pilotIndex,p,risAssignment,S,Ngroup,[],N_H_RIS,N_V_RIS);
+            [Hhat,~,~,Hhat_cascade] = channelEstimates(H_AP_UE,HMean_AP_UE,HMean_AP_RIS,HMean_RIS_UE,H_cascade,R_AP_UE,R_cascade,nbrOfRealizations,L,K,N_AP,N_ortogonal_pilots,N_ortogonal_pilots_ris,pilotIndex,p,risAssignment,S,Ngroup,[],N_H_RIS,N_V_RIS);
         end
 
         % Calcular las fases de los elementos de las RIS
@@ -85,7 +88,7 @@ for s = 1:length(S_values)
         [R_eq, H_eq, HMean_eq] = R_eqCalc(thetaMatrix, H_AP_RIS, H_RIS_UE, HMean_AP_RIS, HMean_RIS_UE, H_AP_UE, HMean_AP_UE, N_AP, L, K, nbrOfRealizations);
         
         % Estimar el canal agregado
-        [Hhat_agregated,B_agregated,C_agregated] = channelEstimates(H_eq,HMean_eq,[],[],[],R_eq,[],nbrOfRealizations,L,K,N_AP,K,pilotIndex,p,risAssignment,S,[]);
+        [Hhat_agregated,B_agregated,C_agregated] = channelEstimates(H_eq,HMean_eq,[],[],[],R_eq,[],nbrOfRealizations,L,K,N_AP,N_ortogonal_pilots,[],pilotIndex,p,risAssignment,S,[]);
         
         % % Calcular SE
         [SE_P_MMSE, SE_MR_dist] = SE_uplink(Hhat_agregated,H_eq,D,B_agregated,C_agregated,tau_c,tau_p,nbrOfRealizations,N_AP,K,L,p,R_eq,pilotIndex);
@@ -95,10 +98,10 @@ for s = 1:length(S_values)
         SE_PMMSE_DCC(:,n,s) = SE_P_MMSE;
 
         clear Hhat H_cascade Hhat_cascade Hhat_agregated H_eq B_agregated C_agregated R_eq HMean_cascade;
-    end
+    %end
 end
 
-save('D:\URJC\TFG\Imperfect-RISPhase-CSI\SE_noGroup_100Setups_1RIS1UEnoPrelog.mat')
+save('D:\URJC\TFG\Imperfect-RISPhase-CSI\Cambios-V1\SE_GroupOf64_100Setups_5RIS_10UE_noPrelog')
 
 %% Graficar resultados
 % figure; hold on; box on;

@@ -25,9 +25,9 @@ for k = 1:K
                 for i = 1:(N_V_RIS/g_V)
                     for j = 1:(N_H_RIS/g_H)
                         bloque = H_casc_2D((i-1)*g_V+1 : i*g_V, (j-1)*g_H+1 : j*g_H);
-                        H_group_temp(i, j) = sum(bloque, 'all'); % Suma los 4 elementos
+                        H_group_temp(i, j) = sum(bloque, 'all'); % Suma los elementos
                         bloqueMean = HMean_casc_2D((i-1)*g_V+1 : i*g_V, (j-1)*g_H+1 : j*g_H);
-                        HMean_group_temp(i, j) = sum(bloqueMean, 'all'); % Suma los 4 elementos
+                        HMean_group_temp(i, j) = sum(bloqueMean, 'all'); % Suma los elementos
                     end
                 end
 
